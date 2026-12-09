@@ -20,6 +20,15 @@ The following dependencies must be accessible for the Dumps processing software 
     
     Installation must also include configuring the instance/.env environment file with the appropriate environment variables for the instance, such as enabling emails, and specifying the MTA, ACIS email addresses for sending notifications.
 
+    Each install copies the code into `releases/<X.Y.Z>/`, using the full version from `version.conf`, and points the `scripts` symlink at that release's `scripts/` directory. Reinstalling a version that is already present refreshes it in place. Older releases are kept: after each install, check the installed location and decide whether to manually remove releases that are no longer needed. To roll back, point the symlink at an older release:
+
+    ```
+    ln -sfn releases/<X.Y.Z>/scripts ${DUMPS_PROCESS_ROOT}/scripts
+    ```
+
+    The installer stops without changing anything if it finds an installation whose `scripts/` is a real directory (the layout before releases), and prints the steps to move `scripts/state` and `scripts/parameter` up to the root.
+- init_processed_dumps.py: Creates `state/processed_dumps.json` for a new installation, recording every Dump file currently in the source directory as processed.
+
 ### Processing Scripts
 
 The following scripts require the definition of the environment variable `DUMPS_PROCESS_ROOT` to point to the root directory of the Dumps processing software.
@@ -34,15 +43,16 @@ If this variable is not defined by the running wrapper script, then it will dete
 
 ## Notable Directories
 
-- DUMPS_PROCESS_ROOT: Application software root
+- DUMPS_PROCESS_ROOT: Application software root. All files for this task live under this directory.
+    - scripts/: symlink to `releases/<X.Y.Z>/scripts`, the active release's executable source code and library modules.
+    - scripts/resource: software resource library. Template text files and MSID list for the acorn processing of a dump file. Versioned with each release.
+    - releases/: one directory per installed version, each with its own `scripts/`, README and `.version` file.
+    - state/: installation-specific directory to keep software state information of which dump and tracelog files have been processed. Shared by all releases.
+    - parameter/: periodically updated parameter files used by the dumps_alert_monitor.pl. Shared by all releases.
     - data: Intermediary directory for unzipped Dump Files ready for acorn processing
     - tracelog: Tracelog files form Acorn processed dump files
     - instance: installation-specific directory for configuration files
-    - report: Intermediary directory for Dumps alert monitor reports and lock files.
-    - scripts/: contains executable source code and library modules.
-    - scripts/parameter: periodically updated parameter files used by the dumps_alert_monitor.pl
-    - scripts/resource: software resource library. Template text files and MSID list for the acorn processing of a dump file
-    - scripts/state: installation-specific directory to keep software state information of which dump and tracelog files have been processed.
+    - reports: Intermediary directory for Dumps alert monitor reports and lock files.
 
 ## Crontab mta@bb8
 
