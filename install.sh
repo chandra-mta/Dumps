@@ -77,16 +77,54 @@ fi
 
 # Expand relative paths to absolute paths
 SCRIPT_ROOT="$(realpath -m "${SCRIPT_ROOT}")"
-mkdir -p "${SCRIPT_ROOT}"
+RELEASES_DIR="${SCRIPT_ROOT}/releases"
+RELEASE_DIR="${RELEASES_DIR}/${VERSION}"
+SCRIPTS_LINK="${SCRIPT_ROOT}/scripts"
 
-#: Run the source code rsync
+#: Layout of an installation:
+#:   <SCRIPT_ROOT>/releases/<X.Y.Z>/            one directory per installed version
+#:   <SCRIPT_ROOT>/scripts -> releases/<X.Y.Z>/scripts
+#:   <SCRIPT_ROOT>/{state,parameter,data,tracelog,reports,instance}/   shared by all releases
+#: An installation made before the releases layout has a real scripts/ directory holding state/ and parameter/.
+#: Do not move state files automatically; stop and tell the installer how to migrate.
+if [[ -e "${SCRIPTS_LINK}" && ! -L "${SCRIPTS_LINK}" ]]; then
+    echo -e "${RED}=================================================================${NC}"
+    echo -e "${RED}EXISTING INSTALLATION USES THE OLD DIRECTORY LAYOUT${NC}"
+    echo -e "${RED}=================================================================${NC}"
+    echo
+    echo "${SCRIPTS_LINK} is a real directory, not a symlink to a release."
+    echo "Nothing has been changed. Migrate the installation by hand, then rerun this installer:"
+    echo
+    echo "    cd ${SCRIPT_ROOT}"
+    echo "    mkdir -p state parameter"
+    echo "    mv scripts/state/* state/            # processed_dumps.json, processed_tracelogs.json"
+    echo "    mv scripts/parameter/* parameter/    # *.par files"
+    echo "    mv scripts scripts.old               # remove once the new install is verified"
+    echo
+    exit 1
+fi
+
+#: Record which release is active before this install, for the rollback note
+PREVIOUS_RELEASE=""
+if [[ -L "${SCRIPTS_LINK}" ]]; then
+    PREVIOUS_RELEASE="$(basename "$(dirname "$(readlink "${SCRIPTS_LINK}")")")"
+fi
+
+if [[ -d "${RELEASE_DIR}" ]]; then
+    echo -e "${YELLOW}Release ${VERSION} is already installed. Refreshing it in place:${NC} ${RELEASE_DIR}"
+fi
+mkdir -p "${RELEASE_DIR}"
+
+#: Run the source code rsync into the release directory
 rsync \
     -av \
     --delete \
     --times \
     --exclude-from="${SOURCE_DIR}/deploy-exclude.txt" \
     "${SOURCE_DIR}/" \
-    "${SCRIPT_ROOT}/"
+    "${RELEASE_DIR}/"
+
+echo "${VERSION}+${BUILD}" > "${RELEASE_DIR}/.version"
 
 #: Determine if the processing state files are present, and if not, warn the installer and suggest copiable locations.
 check_state_file() {
