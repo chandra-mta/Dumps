@@ -7,7 +7,7 @@ as well as running a Dumps_mon monitoring perl apparatus to send notifications o
 
 The following dependencies must be accessible for the Dumps processing software to run properly:
 - GOT Dumps file archive file directory
-- A Ska3 Conda environment with Perl: (This doesn't have to be the flight isntallation. WE can create a copy of this environment)
+- A Ska3 Conda environment with Perl: (This doesn't have to be the flight installation. WE can create a copy of this environment)
 - Data systems software: (Specifically the acorn tool)
 - A file copy of the MTA op_limits.db limit database (for the update_par.py script updating alert parameters)
 - A file copy of the ACIS MSID_Limits.txt limit database (for the update_par.py script updating alert parameters)
@@ -39,11 +39,12 @@ If this variable is not defined by the running wrapper script, then it will dete
     - tracelog: Tracelog files form Acorn processed dump files
     - instance: installation-specific directory for configuration files
     - report: Intermediary directory for Dumps alert monitor reports and lock files.
-    - scripts/: contains executable source code and libary modules.
+    - scripts/: contains executable source code and library modules.
     - scripts/parameter: periodically updated parameter files used by the dumps_alert_monitor.pl
-    - scripts/resource: software resource library. Template text files and msid list for the acorn processing of a dump file
-    - scripts/state: installation-specific directory to keep software state inforamtion of which dump and tracelog files have been processed.
-## Crontab mta@c3pov-v
+    - scripts/resource: software resource library. Template text files and MSID list for the acorn processing of a dump file
+    - scripts/state: installation-specific directory to keep software state information of which dump and tracelog files have been processed.
+
+## Crontab mta@bb8
 
 ```
 DUMPS_PROCESS_ROOT=/data/mta/Script/Dumps
