@@ -27,7 +27,7 @@ import argparse
 #
 #--- Global Directory Pathing
 #
-DUMPS_SOURCE_DIR = Path(os.getenv("DUMPS_SOURCE_DIR") or "/dsops/critical/GOT/input")
+DUMPS_SOURCE_DIR = Path(os.getenv("DUMPS_SOURCE_DIR") or "/data/wsops/GOT/input")
 #: Warning for nonexistent DUMPS_SOURCE_DIR
 if not DUMPS_SOURCE_DIR.is_dir():
     raise FileNotFoundError(f"DUMPS_SOURCE_DIR: {DUMPS_SOURCE_DIR} not found.\nEnsure script runs on machine able to see DSOPS (c3po-v, r2d2-v, colossus-v).")
@@ -35,10 +35,14 @@ if not DUMPS_SOURCE_DIR.is_dir():
 if os.getenv('DUMPS_PROCESS_ROOT') is not None:
     DUMPS_PROCESS_ROOT = Path(os.getenv('DUMPS_PROCESS_ROOT'))
 else:
-    #: Running script is in a script subdirectory to the Dumps processing root.
+    #: Running script is in the scripts subdirectory of the Dumps processing root.
+    #: In an installation, scripts/ is a symlink to releases/<X.Y.Z>/scripts/, which resolve() follows,
+    #: so step back out of the releases directory to the processing root.
     DUMPS_PROCESS_ROOT = Path(__file__).resolve().parent.parent
+    if DUMPS_PROCESS_ROOT.parent.name == 'releases':
+        DUMPS_PROCESS_ROOT = DUMPS_PROCESS_ROOT.parent.parent
 
-SCRIPT_STATE_DIR = DUMPS_PROCESS_ROOT / 'scripts' / 'state'
+SCRIPT_STATE_DIR = DUMPS_PROCESS_ROOT / 'state'
 SCRIPT_RESOURCE_DIR = DUMPS_PROCESS_ROOT / 'scripts' / 'resource'
 
 if os.getenv("DUMPS_DATA_DIR") is not None:

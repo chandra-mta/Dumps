@@ -11,10 +11,14 @@ if [[ -z "${DUMPS_PROCESS_ROOT:-}" ]]; then
     #: If the DUMPS_PROCESS_ROOT environment variable is not set, then set it to the parent directory of the running script's directory.
     #: Assume the script resides in:
     #:   <DUMPS_PROCESS_ROOT>/scripts/
-    #: Derive DUMPS_PROCESS_ROOT from the parent directory.
-    SCRIPT_DIR="$(dirname "${BASH_SOURCE[0]}")"
-    cd "${SCRIPT_DIR}"
-    export DUMPS_PROCESS_ROOT="$(dirname "$(pwd)")"
+    #: In an installation, scripts/ is a symlink to <DUMPS_PROCESS_ROOT>/releases/<X.Y.Z>/scripts/.
+    #: Resolve the physical path, then step back out of the releases directory if present.
+    SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+    DUMPS_PROCESS_ROOT="$(dirname "${SCRIPT_DIR}")"
+    if [[ "$(basename "$(dirname "${DUMPS_PROCESS_ROOT}")")" == "releases" ]]; then
+        DUMPS_PROCESS_ROOT="$(dirname "$(dirname "${DUMPS_PROCESS_ROOT}")")"
+    fi
+    export DUMPS_PROCESS_ROOT
 fi
 #: DUMPS_PROCESS_ROOT is set. Execute in the scripts directory of the Dumps processing root.
 cd "${DUMPS_PROCESS_ROOT}/scripts"
