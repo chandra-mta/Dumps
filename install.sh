@@ -69,6 +69,12 @@ case "$1" in
         ;;
 esac
 
+#: Releases are installed per full MAJOR.MINOR.PATCH version
+if [[ ! "${VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    echo -e "${RED}ERROR:${NC} VERSION='${VERSION}' in version.conf is not of the form MAJOR.MINOR.PATCH"
+    exit 1
+fi
+
 # Expand relative paths to absolute paths
 SCRIPT_ROOT="$(realpath -m "${SCRIPT_ROOT}")"
 mkdir -p "${SCRIPT_ROOT}"
