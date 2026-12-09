@@ -6,6 +6,7 @@ _example/
 deploy-exclude.txt
 version.conf
 install.sh
+init_processed_dumps.py
 
 # Exclusions for installation data files
 # These contain intermediary files, configs, and processing state information which isn't source code
