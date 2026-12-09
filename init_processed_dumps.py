@@ -2,7 +2,7 @@
 
 """
 
-**init_processed_dumps.py:** Create a fresh scripts/state/processed_dumps.json for a new installation.
+**init_processed_dumps.py:** Create a fresh state/processed_dumps.json for a new installation.
 
 Every Dump file currently in DUMPS_SOURCE_DIR is recorded as already processed,
 so a new installation starts without reprocessing any existing Dump files.
@@ -35,7 +35,7 @@ def main():
     if not source_dir.is_dir():
         sys.exit(f"Source directory not found: {source_dir}")
 
-    state_file = Path(args.install_path).resolve() / "scripts" / "state" / "processed_dumps.json"
+    state_file = Path(args.install_path).resolve() / "state" / "processed_dumps.json"
     if state_file.exists():
         sys.exit(f"State file already exists, not overwriting: {state_file}")
 

@@ -15,10 +15,14 @@ import json
 if os.getenv('DUMPS_PROCESS_ROOT') is not None:
     DUMPS_PROCESS_ROOT = Path(os.getenv('DUMPS_PROCESS_ROOT'))
 else:
-    #: Running script is in a script subdirectory to the Dumps processing root.
+    #: Running script is in the scripts subdirectory of the Dumps processing root.
+    #: In an installation, scripts/ is a symlink to releases/<X.Y.Z>/scripts/, which resolve() follows,
+    #: so step back out of the releases directory to the processing root.
     DUMPS_PROCESS_ROOT = Path(__file__).resolve().parent.parent
+    if DUMPS_PROCESS_ROOT.parent.name == 'releases':
+        DUMPS_PROCESS_ROOT = DUMPS_PROCESS_ROOT.parent.parent
 
-SCRIPT_STATE_DIR = DUMPS_PROCESS_ROOT / 'scripts' / 'state'
+SCRIPT_STATE_DIR = DUMPS_PROCESS_ROOT / 'state'
 
 if os.getenv("DUMPS_TRACELOG_DIR") is not None:
     DUMPS_TRACELOG_DIR = Path(os.getenv("DUMPS_TRACELOG_DIR"))

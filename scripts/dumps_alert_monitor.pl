@@ -89,9 +89,9 @@ if ($EMAIL_ENABLED) {
 # *****************************************************************
 
 # Script Logic
-$parameter_dir = $process_root."/scripts/parameter";
+$parameter_dir = $process_root."/parameter";
 my $tracelog_dir = env_or_default('DUMPS_TRACELOG_DIR', $process_root.'/tracelog');
-my $state_file = "$process_root/scripts/state/processed_tracelogs.json";
+my $state_file = "$process_root/state/processed_tracelogs.json";
 my $state_ref = load_processing_state($state_file);
 my $tracelog_files_hashref = pull_tl_files($tracelog_dir, $state_ref);
 
