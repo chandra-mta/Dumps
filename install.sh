@@ -126,73 +126,81 @@ rsync \
 
 echo "${VERSION}+${BUILD}" > "${RELEASE_DIR}/.version"
 
-#: Determine if the processing state files are present, and if not, warn the installer and suggest copiable locations.
-check_state_file() {
-    local state_file="$1"
-    local target="${SCRIPT_ROOT}/scripts/state/${state_file}"
+#: Point scripts/ at the new release. Build the link under a temporary name, then rename it over the
+#: old link so a running cron job never finds scripts/ missing. The relative target keeps the
+#: installation valid if SCRIPT_ROOT is moved or copied.
+TMP_LINK="${SCRIPT_ROOT}/.scripts.tmp.$$"
+ln -sfn "releases/${VERSION}/scripts" "${TMP_LINK}"
+mv -Tf "${TMP_LINK}" "${SCRIPTS_LINK}"
 
-    if [[ ! -f "$target" ]]; then
-        #: Missing state file. Recommend copying.
-        echo
-        echo -e "${YELLOW}=================================================================${NC}"
-        echo -e "${YELLOW}STATE FILE REQUIRED${NC}"
-        echo -e "${YELLOW}=================================================================${NC}"
-        echo
-        echo "Missing state file:"
-        echo "    ${target}"
-        echo
-        echo "State files keep track of which Dump/tracelog files have been processed by this software to avoid repetition."
-        echo "Check primary and secondary locations of Dumps processing for file copies."
-        echo "PRIMARY_DIR=${PRIMARY_DIR}"
-        echo "SECONDARY_DIR=${SECONDARY_DIR}"
-        echo "and copy to your installed location."
-        echo
-    fi
-}
+#: Create the runtime directories shared by all releases
+mkdir -p "${SCRIPT_ROOT}"/{state,parameter,data,tracelog,reports,instance}
 
-check_state_file "processed_dumps.json"
-check_state_file "processed_tracelogs.json"
+#: Inform the installer of the installed releases. Removal of older releases is a manual decision.
+echo
+echo -e "${YELLOW}=================================================================${NC}"
+echo -e "${YELLOW}RELEASE REVIEW${NC}"
+echo -e "${YELLOW}=================================================================${NC}"
+echo
+echo "Installed releases in ${RELEASES_DIR}:"
+for release in $(ls -1 "${RELEASES_DIR}" | sort -V); do
+    marker=""
+    [[ "${release}" == "${VERSION}" ]] && marker="   (active)"
+    [[ -n "${PREVIOUS_RELEASE}" && "${release}" == "${PREVIOUS_RELEASE}" && "${release}" != "${VERSION}" ]] && marker="   (previously active)"
+    echo "    ${release}${marker}"
+done
+echo
+echo "Check the installed location and decide whether to manually remove older releases, e.g."
+echo "    rm -rf ${RELEASES_DIR}/<X.Y.Z>"
+echo "Do not remove the active release."
+if [[ -n "${PREVIOUS_RELEASE}" && "${PREVIOUS_RELEASE}" != "${VERSION}" ]]; then
+    echo
+    echo "To roll back to the previously active release:"
+    echo "    ln -sfn releases/${PREVIOUS_RELEASE}/scripts ${SCRIPTS_LINK}"
+fi
+echo
+
+#: Collect every manual step into one list, printed last so the installer sees them all on one screen.
+#: state/ and parameter/ are shared by all releases, so these normally only fire for a new SCRIPT_ROOT.
+#: processed_tracelogs.json is not checked: cleanup_tracelog.py and dumps_alert_monitor.pl both create it
+#: when missing, and its keys are paths under this installation's tracelog/, so a copy from elsewhere is of no use.
+ACTIONS=()
+
+if [[ ! -f "${SCRIPT_ROOT}/state/processed_dumps.json" ]]; then
+    ACTIONS+=("Missing state/processed_dumps.json; parse_dump_files.py fails without it. Create it,
+   recording every Dump file now in the source directory as processed:
+     python3 ${SOURCE_DIR}/init_processed_dumps.py ${SCRIPT_ROOT}
+   or copy state/processed_dumps.json from ${PRIMARY_DIR} or ${SECONDARY_DIR}.")
+fi
+
+if ! compgen -G "${SCRIPT_ROOT}/parameter/*.par" > /dev/null; then
+    ACTIONS+=("No parameter/*.par files; dumps_alert_monitor.pl fails without them. Generate with:
+     cd ${SCRIPTS_LINK}; DUMPS_PROCESS_ROOT=${SCRIPT_ROOT} python update_par.py")
+fi
 
 #: Create a template instance environment file if it does not exist
 if [[ ! -f "${SCRIPT_ROOT}/instance/.env" ]]; then
-    mkdir -p "${SCRIPT_ROOT}/instance"
-
     cat > "${SCRIPT_ROOT}/instance/.env" <<'EOF'
 # Dumps instance configuration
 export EMAIL_ENABLED=0
 export MTA_MAIL='mtadude@cfa.harvard.edu'
 export ACIS_MAIL='acisdude@cfa.harvard.edu'
 EOF
-    echo -e "${YELLOW}=================================================================${NC}"
-    echo -e "${YELLOW}MANUAL CONFIGURATION REQUIRED${NC}"
-    echo -e "${YELLOW}=================================================================${NC}"
-    echo "Created template configuration:"
-    echo "    ${SCRIPT_ROOT}/instance/.env"
-    echo
-    echo "This installation requires an instance-specific configuration file:"
-    echo
-    echo "    ${SCRIPT_ROOT}/instance/.env"
-    echo
-    echo "For production, go to the create template file and define:"
-    echo
-    echo "    export EMAIL_ENABLED=1"
-    echo "    export MTA_MAIL='mtadude@cfa.harvard.edu'"
-    echo "    export ACIS_MAIL='acisdude@cfa.harvard.edu'"
-    echo
-    echo "Otherwise, the template configuration will be used and avoid sending alerts to production email recipients."
-    echo "The Dumps monitoring scripts will NOT run unless these"
-    echo "environment variables are explicitly configured."
-    echo
-    echo -e "${RED}WARNING:${NC} Copying a production .env file into a test"
-    echo "installation may cause alerts to be sent to production"
-    echo "email recipients."
-    echo
+    ACTIONS+=("Created template instance/.env with EMAIL_ENABLED=0, so no alert emails are sent.
+   For production, set EMAIL_ENABLED=1 in ${SCRIPT_ROOT}/instance/.env
+   ${RED}Do not${NC} copy a production .env into a test installation.")
 fi
 
+echo -e "${GREEN}Installation complete.${NC} Version ${VERSION}+${BUILD}"
+echo "Active release: ${RELEASE_DIR}"
 
-echo "${VERSION}+${BUILD}" > "${SCRIPT_ROOT}/.version"
-
-echo
-echo -e "${GREEN}Installation complete.${NC}"
-echo "Version: ${VERSION}+${BUILD}"
+if (( ${#ACTIONS[@]} > 0 )); then
+    echo
+    echo -e "${YELLOW}=================================================================${NC}"
+    echo -e "${YELLOW}ACTION REQUIRED (${#ACTIONS[@]})${NC}  ${SCRIPT_ROOT}"
+    echo -e "${YELLOW}=================================================================${NC}"
+    for i in "${!ACTIONS[@]}"; do
+        echo -e "$((i + 1)). ${ACTIONS[$i]}"
+    done
+fi
 echo
