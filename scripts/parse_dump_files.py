@@ -27,7 +27,7 @@ import argparse
 #
 #--- Global Directory Pathing
 #
-DUMPS_SOURCE_DIR = Path(os.getenv("DUMPS_SOURCE_DIR") or "/dsops/critical/GOT/input")
+DUMPS_SOURCE_DIR = Path(os.getenv("DUMPS_SOURCE_DIR") or "/data/wsops/GOT/input")
 #: Warning for nonexistent DUMPS_SOURCE_DIR
 if not DUMPS_SOURCE_DIR.is_dir():
     raise FileNotFoundError(f"DUMPS_SOURCE_DIR: {DUMPS_SOURCE_DIR} not found.\nEnsure script runs on machine able to see DSOPS (c3po-v, r2d2-v, colossus-v).")
