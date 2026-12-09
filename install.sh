@@ -18,8 +18,8 @@ source "$SOURCE_DIR/version.conf"
 BUILD=$(date -u +"%Y%m%dT%H%M%SZ")
 
 #: Define the primary and secondary locations. Alwasy consult what is actually running on MTA systems for determining primary and secondary installations.
-PRIMARY_DIR="/data/mta/Script/Dumps"
-SECONDARY_DIR="/data/mta4/Script/Dumps"
+PRIMARY_DIR="/data/mtaocc/dumps"
+SECONDARY_DIR="/data/mta/Script/Dumps"
 
 usage() {
     cat <<EOF
@@ -30,8 +30,8 @@ Usage:
     $0 {primary|secondary}
 
 Arguments:
-    primary     Install to primary directory /data/mta/Script/Dumps
-    secondary   Install to secondary directory /data/mta4/Script/Dumps
+    primary     Install to primary directory ${PRIMARY_DIR}
+    secondary   Install to secondary directory ${SECONDARY_DIR}
     install_path
                 Install to an arbitrary directory
 
@@ -167,15 +167,15 @@ echo
 ACTIONS=()
 
 if [[ ! -f "${SCRIPT_ROOT}/state/processed_dumps.json" ]]; then
-    ACTIONS+=("Missing state/processed_dumps.json; parse_dump_files.py fails without it. Create it,
+    ACTIONS+=("Missing state/processed_dumps.json; Run init_processed_dumps.py,
    recording every Dump file now in the source directory as processed:
-     python3 ${SOURCE_DIR}/init_processed_dumps.py ${SCRIPT_ROOT}
-   or copy state/processed_dumps.json from ${PRIMARY_DIR} or ${SECONDARY_DIR}.")
+     ${YELLOW}python3 ${SOURCE_DIR}/init_processed_dumps.py ${SCRIPT_ROOT}${NC}
+   or copy state/processed_dumps.json from ${PRIMARY_DIR} or ${SECONDARY_DIR}.\n")
 fi
 
 if ! compgen -G "${SCRIPT_ROOT}/parameter/*.par" > /dev/null; then
     ACTIONS+=("No parameter/*.par files; dumps_alert_monitor.pl fails without them. Generate with:
-     cd ${SCRIPTS_LINK}; DUMPS_PROCESS_ROOT=${SCRIPT_ROOT} python update_par.py")
+     ${YELLOW}cd ${SCRIPTS_LINK}; DUMPS_PROCESS_ROOT=${SCRIPT_ROOT} python update_par.py${NC}\n")
 fi
 
 #: Create a template instance environment file if it does not exist
@@ -187,8 +187,8 @@ export MTA_MAIL='mtadude@cfa.harvard.edu'
 export ACIS_MAIL='acisdude@cfa.harvard.edu'
 EOF
     ACTIONS+=("Created template instance/.env with EMAIL_ENABLED=0, so no alert emails are sent.
-   For production, set EMAIL_ENABLED=1 in ${SCRIPT_ROOT}/instance/.env
-   ${RED}Do not${NC} copy a production .env into a test installation.")
+   For production, ${YELLOW}set EMAIL_ENABLED=1${NC} in ${SCRIPT_ROOT}/instance/.env
+   ${RED}Do not${NC} copy a production .env into a test installation.\n")
 fi
 
 echo -e "${GREEN}Installation complete.${NC} Version ${VERSION}+${BUILD}"
