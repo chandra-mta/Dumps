@@ -65,7 +65,7 @@ DUMPS_PROCESS_ROOT=/data/mta/Script/Dumps
 32 */3 * * * ${ENV_FLIGHT}/bin/skare ${DUMPS_PROCESS_ROOT}/scripts/parse_dumps.sh >> ${HOME}/Logs/parse_dumps.cron 2>&1
 35 1 1 * * ${ENV_FLIGHT}/bin/skare ${DUMPS_PROCESS_ROOT}/scripts/update_par.sh >> ${HOME}/Logs/update_dumps_mon_par.cron 2>&1
 40 */3 * * *  ${ENV_FLIGHT}/bin/skare ${DUMPS_PROCESS_ROOT}/scripts/dumps_alert_monitor.sh >> ${HOME}/Logs/dumps_alert_mon.cron 2>&1
-15 */6 * * * ${DUMPS_PROCESS_ROOT}/scripts/sync_external.sh >> ${HOME}/Logs/dumps_sync_external.cron 2>&1
+0 1 1 * * ${DUMPS_PROCESS_ROOT}/scripts/sync_external.sh >> ${HOME}/Logs/dumps_sync_external.cron 2>&1
 ```
 
 ## External limit files
