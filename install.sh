@@ -84,7 +84,7 @@ SCRIPTS_LINK="${SCRIPT_ROOT}/scripts"
 #: Layout of an installation:
 #:   <SCRIPT_ROOT>/releases/<X.Y.Z>/            one directory per installed version
 #:   <SCRIPT_ROOT>/scripts -> releases/<X.Y.Z>/scripts
-#:   <SCRIPT_ROOT>/{state,parameter,data,tracelog,reports,instance}/   shared by all releases
+#:   <SCRIPT_ROOT>/{state,parameter,data,tracelog,reports,instance,external}/   shared by all releases
 #: An installation made before the releases layout has a real scripts/ directory holding state/ and parameter/.
 #: Do not move state files automatically; stop and tell the installer how to migrate.
 if [[ -e "${SCRIPTS_LINK}" && ! -L "${SCRIPTS_LINK}" ]]; then
@@ -134,7 +134,7 @@ ln -sfn "releases/${VERSION}/scripts" "${TMP_LINK}"
 mv -Tf "${TMP_LINK}" "${SCRIPTS_LINK}"
 
 #: Create the runtime directories shared by all releases
-mkdir -p "${SCRIPT_ROOT}"/{state,parameter,data,tracelog,reports,instance}
+mkdir -p "${SCRIPT_ROOT}"/{state,parameter,data,tracelog,reports,instance,external}
 
 #: Inform the installer of the installed releases. Removal of older releases is a manual decision.
 echo
@@ -175,7 +175,7 @@ fi
 
 if ! compgen -G "${SCRIPT_ROOT}/parameter/*.par" > /dev/null; then
     ACTIONS+=("No parameter/*.par files; dumps_alert_monitor.pl fails without them. Generate with:
-     ${YELLOW}cd ${SCRIPTS_LINK}; DUMPS_PROCESS_ROOT=${SCRIPT_ROOT} python update_par.py${NC}\n")
+     ${YELLOW}DUMPS_PROCESS_ROOT=${SCRIPT_ROOT} ${SCRIPTS_LINK}/update_par.sh${NC}\n")
 fi
 
 #: Create a template instance environment file if it does not exist
@@ -185,10 +185,24 @@ if [[ ! -f "${SCRIPT_ROOT}/instance/.env" ]]; then
 export EMAIL_ENABLED=0
 export MTA_MAIL='mtadude@cfa.harvard.edu'
 export ACIS_MAIL='acisdude@cfa.harvard.edu'
+
+# External limit files for update_par.py, pulled by scripts/sync_external.sh into external/.
+# Leave EXTERNAL_SYNC_HOST empty on a host that mounts the source NFS directly.
+#export EXTERNAL_SYNC_HOST='mta@<source-host>'
+#export EXTERNAL_SYNC_KEY="${HOME}/.ssh/dumps_sync"
+#export REMOTE_OP_LIMITS_DATABASE='/data/mta/Script/MSID_limit/op_limits.db'
+#export REMOTE_ACIS_THERMAL_LIMITS='/proj/web-cxc/htdocs/acis/Thermal/MSID_Limits.txt'
+#export OP_LIMITS_DATABASE="${DUMPS_PROCESS_ROOT}/external/op_limits.db"
+#export ACIS_THERMAL_LIMITS="${DUMPS_PROCESS_ROOT}/external/MSID_Limits.txt"
 EOF
     ACTIONS+=("Created template instance/.env with EMAIL_ENABLED=0, so no alert emails are sent.
    For production, ${YELLOW}set EMAIL_ENABLED=1${NC} in ${SCRIPT_ROOT}/instance/.env
    ${RED}Do not${NC} copy a production .env into a test installation.\n")
+fi
+
+if ! grep -q "OP_LIMITS_DATABASE" "${SCRIPT_ROOT}/instance/.env"; then
+    ACTIONS+=("instance/.env has no external limit file settings. If this host does not mount the source NFS,
+   add EXTERNAL_SYNC_HOST, OP_LIMITS_DATABASE and ACIS_THERMAL_LIMITS (see README: External limit files).\n")
 fi
 
 echo -e "${GREEN}Installation complete.${NC} Version ${VERSION}+${BUILD}"
