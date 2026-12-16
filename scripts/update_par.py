@@ -17,11 +17,10 @@ import argparse
 #
 #--- Globals
 #
-#: TODO Improve resource files for this script set. Topology changes will prevent reading this in current state.
-#: maybe consider having these two files in the resource directory,
-#: then on the OCC LAN we have an rsync command to periodically fetch this resource
-OP_LIMITS_DATABASE = Path("/data/mta/Script/MSID_limit/op_limits.db")
-ACIS_THERMAL_LIMITS = Path("/proj/web-cxc/htdocs/acis/Thermal/MSID_Limits.txt")
+#: Limit sources. On a host without the source NFS, sync_external.sh keeps copies in
+#: <DUMPS_PROCESS_ROOT>/external/ and instance/.env points these variables at them.
+OP_LIMITS_DATABASE = Path(os.getenv("OP_LIMITS_DATABASE") or "/data/mta/Script/MSID_limit/op_limits.db")
+ACIS_THERMAL_LIMITS = Path(os.getenv("ACIS_THERMAL_LIMITS") or "/proj/web-cxc/htdocs/acis/Thermal/MSID_Limits.txt")
 
 if os.getenv('DUMPS_PROCESS_ROOT') is not None:
     DUMPS_PROCESS_ROOT = Path(os.getenv('DUMPS_PROCESS_ROOT'))
